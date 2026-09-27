@@ -11,6 +11,16 @@ Earlier development used internal version numbers (2.x); that history is summari
 
 ## [Unreleased]
 
+### Documentation
+
+- README now documents every requested permission (including `webNavigation`,
+  `webRequestBlocking`, `management`) and every keyboard-shortcut command (`switch_to_ga_1`–`9`),
+  not just a subset. Added `CITATION.cff`.
+- Added `scripts/check_docs_coverage.mjs`, a documentation-drift gate that derives the public
+  surface from `manifest.json` and fails if README.md is missing any permission, command, the
+  gecko extension id, or a version match — pinned two-sided by
+  `scripts/test_docs_coverage_gate.mjs`.
+
 ## [1.0.6] — 2026-09-17
 
 ### Fixed

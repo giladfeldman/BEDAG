@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use BEDAG, please cite it as below."
+title: "BEDAG: Better Default Account Google"
+type: software
+authors:
+  - family-names: Feldman
+    given-names: Gilad
+    affiliation: University of Innsbruck
+version: 1.0.6
+date-released: 2026-09-27
+repository-code: "https://github.com/giladfeldman/BEDAG"
+license: BSD-3-Clause

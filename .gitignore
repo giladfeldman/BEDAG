@@ -51,3 +51,6 @@ desktop.ini
 .cursor/
 agent-transcripts/
 agent-tools/
+
+# Internal work-tracking. Public repo: keep it out (owner debt item ^d-33956e, 2026-09-26).
+TODO.md

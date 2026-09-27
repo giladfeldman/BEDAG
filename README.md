@@ -26,6 +26,25 @@ BEDAG builds on [default.wtf](https://www.default.wtf/) / [uptechteam/default.wt
 | **55+ services** | Updated URLs (`google.com/maps`, Looker Studio, AI Studio, …) |
 | **Shortcuts** | Alt+1–9 (configure under `about:addons` → Manage → Shortcuts) |
 
+### Keyboard shortcuts
+
+Nine commands are registered (`manifest.json` → `commands`), one per account slot 1–9. Only
+1–4 ship a default key binding; 5–9 have no default and must be bound manually.
+
+| Command | Description | Default key |
+|---------|-------------|-------------|
+| `switch_to_ga_1` | Switch to Google™ Account #1 | Alt+1 |
+| `switch_to_ga_2` | Switch to Google™ Account #2 | Alt+2 |
+| `switch_to_ga_3` | Switch to Google™ Account #3 | Alt+3 |
+| `switch_to_ga_4` | Switch to Google™ Account #4 | Alt+4 |
+| `switch_to_ga_5` | Switch to Google™ Account #5 | none (set your own) |
+| `switch_to_ga_6` | Switch to Google™ Account #6 | none (set your own) |
+| `switch_to_ga_7` | Switch to Google™ Account #7 | none (set your own) |
+| `switch_to_ga_8` | Switch to Google™ Account #8 | none (set your own) |
+| `switch_to_ga_9` | Switch to Google™ Account #9 | none (set your own) |
+
+Rebind any of these under `about:addons` → gear icon → **Manage Extension Shortcuts**.
+
 ## Install (Firefox)
 
 BEDAG is not published on addons.mozilla.org. Pick one:
@@ -122,10 +141,32 @@ If you previously used a private beta build with another ID, export rules from t
 
 Reload after code changes: `about:debugging` → **Reload** (prefer **Reload** over **Remove** so storage is kept).
 
+## How to cite
+
+If you reference BEDAG in writing, see [CITATION.cff](CITATION.cff) for the citable metadata.
+
 ## License
 
 BSD 3-Clause — see [LICENSE](LICENSE). You must retain copyright notices from upstream projects ([NOTICE.md](NOTICE.md)).
 
+## Permissions
+
+BEDAG requests these permissions (`manifest.json` → `permissions`), each used for one purpose only:
+
+| Permission | Why BEDAG needs it |
+|------------|---------------------|
+| `storage` | Save your rules, profiles and account list locally in extension storage |
+| `tabs` | Read the URL of the tab a rule should redirect, and open the popup's context |
+| `webNavigation` | Detect a Google page navigation early enough to redirect before it loads |
+| `webRequest` | Inspect the outgoing request to Google to decide whether a rule applies |
+| `webRequestBlocking` | Rewrite/redirect the request in place (adds `?authuser=N`) instead of loading then reloading |
+| `management` | Warn you if the official Default Google Account add-on is also enabled (avoid double redirects) |
+| `<all_urls>` | Rules can target any of the 55+ supported Google-service domains, not one fixed host |
+
+None of this data leaves your browser: BEDAG has no server, no telemetry, and no network
+permission beyond matching Google's own domains for redirects (see `data_collection_permissions`
+in `manifest.json`, declared `"none"`).
+
 ## Disclaimer
 
-BEDAG is provided as-is. Not affiliated with Google, Mozilla, or Uptech/default.wtf maintainers. Use at your own risk; review permissions (`storage`, `tabs`, `webRequest`, `<all_urls>`) before installing.
+BEDAG is provided as-is. Not affiliated with Google, Mozilla, or Uptech/default.wtf maintainers. Use at your own risk; review the permissions above before installing.
