@@ -3,7 +3,7 @@
   "version": "1.0.6",
   "private": true,
   "description": "Build and signing tooling for the BEDAG Firefox extension. Not an npm package - the extension itself has no runtime dependencies.",
-  "license": "BSD-3-Clause",
+  "license": "AGPL-3.0-only",
   "homepage": "https://github.com/giladfeldman/BEDAG",
   "scripts": {
     "build": "web-ext build --overwrite-dest",
