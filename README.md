@@ -145,9 +145,9 @@ Reload after code changes: `about:debugging` → **Reload** (prefer **Reload** o
 
 If you reference BEDAG in writing, see [CITATION.cff](CITATION.cff) for the citable metadata.
 
-## License
+## Third-party notices
 
-BSD 3-Clause — see [LICENSE](LICENSE). You must retain copyright notices from upstream projects ([NOTICE.md](NOTICE.md)).
+Parts of this extension come from upstream projects released under the BSD 3-Clause licence; their copyright notices are kept in [NOTICE.md](NOTICE.md) and must be retained.
 
 ## Permissions
 
