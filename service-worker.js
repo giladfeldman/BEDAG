@@ -213,7 +213,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         version: "2.1",
         bedagVersion: chrome.runtime.getManifest().version,
         exportedAt: new Date().toISOString(),
-        profiles: data.profiles ?? [],
+        profiles: (data.profiles ?? []).filter((p) => p && typeof p === "object"),
         activeProfileId: data.activeProfileId ?? DEFAULT_PROFILE_ID,
       });
     });

@@ -31,7 +31,8 @@ Earlier development used internal version numbers (2.x); that history is summari
 - **A change the browser refused to store was reported as saved.** The popup now says so.
 - **Export could write a file without your rules and report success.** It now writes no file.
 - **After a sign-out, a rule could send you to whichever account had taken the number.** A rule is
-  now followed only while its own account holds that number.
+  now skipped when the account list shows somebody else at that number. The list is refreshed when
+  Firefox starts and when the popup opens.
 - `/u/N` in the hash or the query of an address is no longer taken for the account number.
 - The profile card and form show the right default account when account numbers have gaps.
 

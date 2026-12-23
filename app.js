@@ -21,6 +21,9 @@ window.App = {
   saveProfiles(callback) {
     saveProfiles(this.profiles, (error) => {
       if (error) {
+        // The message is on the main view; the settings screen and an open form would cover it.
+        document.getElementById("settings-overlay")?.classList.add("hidden");
+        closeProfileModal();
         showMigrationBanner("Not saved: " + error + ". Your last change was undone.", false);
         // Back to what is stored, so the popup never shows a rule that is not there.
         loadProfiles((data) => {
@@ -137,7 +140,9 @@ function checkExtensionConflicts() {
 
 chrome.runtime.sendMessage("try_migrate_legacy", (result) => {
   bootFromStorage();
-  if (result?.migrated && result.ruleCount > 0) {
+  if (result?.error) {
+    showMigrationBanner("Your earlier rules were not merged: " + result.error, true);
+  } else if (result?.migrated && result.ruleCount > 0) {
     showMigrationBanner(
       "Merged " + result.ruleCount + " rule(s) into your Default profile.",
       false
@@ -738,11 +743,14 @@ function initBehaviourSettings() {
 }
 
 function saveSetting(key, value) {
-  const updated = { ...App.settings, [key]: value };
+  const previous = App.settings;
+  const updated = { ...previous, [key]: value };
   App.settings = updated;
   chrome.runtime.sendMessage({ type: "save_settings", data: updated }, (response) => {
     const error = chrome.runtime.lastError?.message ?? response?.error;
+    if (error) App.settings = previous;
     const el = document.getElementById("behaviour-status");
+    if (!el && error) showMigrationBanner("Not saved: " + error, false);
     if (el) {
       el.textContent = error ? "Not saved: " + error : "Saved.";
       el.className = "settings-status " + (error ? "error" : "success");

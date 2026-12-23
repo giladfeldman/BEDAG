@@ -130,7 +130,7 @@ const bad = {
   "a rule for account -1": (d) => { d.profiles[0].rules[0].accountId = -1; },
   "a pattern for every address": (d) => { d.profiles[0].rules[1].pattern = ".*"; },
   "a pattern that can hang": (d) => { d.profiles[0].rules[1].pattern = "(a+)+$"; },
-  "a very long pattern": (d) => { d.profiles[0].rules[1].pattern = "a".repeat(5000); },
+  "a very long pattern": (d) => { d.profiles[0].rules[1].pattern = "a".repeat(9000); },
   "a custom service pattern that can hang": (d) => { d.profiles[0].customServices = [{ pattern: "(a+)+$" }]; },
 };
 for (const [label, spoil] of Object.entries(bad)) {
@@ -250,6 +250,46 @@ for (const [label, reply, error] of [["the background is gone", undefined, "Rece
     return eq([files, said], [0, ["error"]]);
   });
 }
+
+// ── A refused save, an own export, and the profile form
+check("the longest custom rule the add-on can store is accepted on import", () => {
+  const r = api.normalizeImportPayload({ rules: [{ serviceName: "x", isCustom: true, accountId: 0, serviceUrl: "a", pattern: "a".repeat(2000) }] });
+  return r.error === undefined || r.error;
+});
+check("an export leaves out entries the import would refuse", () => {
+  const s = bg(); s.state.store.profiles = [null, { id: "default", rules: [] }];
+  return api.normalizeImportPayload(send(s, "export_settings")).error === undefined;
+});
+check("a refused merge of earlier rules is not reported as done", () => {
+  const s = bg();
+  Object.assign(s.state.store, { rules: [{ serviceName: "Mail", accountId: 1 }], profiles: [] });
+  s.state.failSet = true;
+  const r = send(s, "try_migrate_legacy");
+  return r.migrated === false && r.error.includes("QuotaExceededError");
+});
+function profileForm(accounts, profile, pick) {
+  const made = [];
+  const node = (tag) => {
+    const n = { tag, style: {}, children: [], classList: { add() {}, remove() {} }, appendChild(c) { this.children.push(c); if (c.selected) this.value = String(c.value); }, querySelectorAll: () => [] };
+    made.push(n);
+    return n;
+  };
+  const p = sandbox(["utils.js", "profiles.js"], ["showEditProfileModal"]);
+  const byId = {};
+  p.ctx.document = { createElement: node, getElementById: (id) => (byId[id] ??= node("div")) };
+  p.ctx.openProfileModal = p.ctx.closeProfileModal = () => {};
+  p.ctx.App = { accounts, profiles: [profile], saveProfiles() {} };
+  p.api.showEditProfileModal(profile);
+  const select = made.find((n) => n.tag === "select");
+  if (pick !== undefined) { select.value = pick; select.onchange(); }
+  made.find((n) => n.tag === "button" && n.textContent === "Save").onclick();
+  return [profile.defaultAccount, profile.defaultAccountEmail];
+}
+const me = { index: 0, email: "me@x.com" }, other = { index: 1, email: "other@x.com" };
+const workProfile = () => ({ id: "p", name: "P", color: "#111111", defaultAccount: 1, defaultAccountEmail: "work@x.com", rules: [] });
+check("editing a profile keeps its account when somebody else holds the number", () => eq(profileForm([me, other], workProfile()), [1, "work@x.com"]));
+check("editing a profile keeps its account when nobody holds the number", () => eq(profileForm([me], workProfile()), [1, "work@x.com"]));
+check("picking another account in the form is stored", () => eq(profileForm([me, other], workProfile(), "1"), [1, "other@x.com"]));
 
 if (failed) {
   console.error(`${failed} regression check(s) failed.`);

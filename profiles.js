@@ -157,11 +157,13 @@ function showEditProfileModal(profile) {
     name: profile.name,
     color: profile.color,
     defaultAccount: profile.defaultAccount ?? 0,
+    defaultAccountEmail: profile.defaultAccountEmail,
     isDefault: profile.id === DEFAULT_PROFILE_ID,
     onSave: (name, color, defaultAccount) => {
       profile.name = name;
       profile.color = color;
-      Object.assign(profile, defaultAccountFields(defaultAccount));
+      // null: the account was left as it was, also when somebody else holds its number now.
+      if (defaultAccount !== null) Object.assign(profile, defaultAccountFields(defaultAccount));
       App.saveProfiles(() => {
         closeProfileModal();
         renderProfilesManager();
@@ -182,7 +184,7 @@ function defaultAccountFields(index) {
 
 // ─── Shared form builder ──────────────────────────────────────────────────────
 
-function buildProfileForm({ name, color, defaultAccount, isDefault, onSave, onCancel }) {
+function buildProfileForm({ name, color, defaultAccount, defaultAccountEmail, isDefault, onSave, onCancel }) {
   const form = document.createElement("div");
   form.className = "profile-form";
 
@@ -226,10 +228,12 @@ function buildProfileForm({ name, color, defaultAccount, isDefault, onSave, onCa
   let selectedDefaultAccount = defaultAccount ?? 0;
 
   if (App.accounts.length) {
-    if (!getAccountByIndex(App.accounts, selectedDefaultAccount)) {
+    const here = getAccountByIndex(App.accounts, selectedDefaultAccount);
+    if (!here || !slotHoldsAccount(App.accounts, selectedDefaultAccount, defaultAccountEmail)) {
       const gone = document.createElement("option");
-      gone.value = selectedDefaultAccount;
-      gone.textContent = `${selectedDefaultAccount + 1}) not signed in now`;
+      gone.value = "keep";
+      gone.textContent = `${defaultAccountEmail ?? `Account #${selectedDefaultAccount + 1}`} (not signed in now)`;
+      selectedDefaultAccount = null;
       gone.selected = true;
       acctSelect.appendChild(gone);
     }
@@ -248,7 +252,9 @@ function buildProfileForm({ name, color, defaultAccount, isDefault, onSave, onCa
     opt.selected = true;
     acctSelect.appendChild(opt);
   }
-  acctSelect.onchange = () => { selectedDefaultAccount = parseInt(acctSelect.value) || 0; };
+  acctSelect.onchange = () => {
+    selectedDefaultAccount = acctSelect.value === "keep" ? null : parseInt(acctSelect.value) || 0;
+  };
   form.appendChild(acctLabel);
   form.appendChild(acctSelect);
 
@@ -303,12 +309,13 @@ function duplicateProfile(profile) {
 function deleteProfile(profileId) {
   if (!confirm("Delete this profile? Its rules will be removed.")) return;
   App.profiles = App.profiles.filter(p => p.id !== profileId);
-  if (App.activeProfileId === profileId) {
-    App.activeProfileId = DEFAULT_PROFILE_ID;
-    App.viewedProfileId = DEFAULT_PROFILE_ID;
-    chrome.runtime.sendMessage({ type: "set_active_profile", profileId: DEFAULT_PROFILE_ID, redirectTabs: false });
-  }
   App.saveProfiles(() => {
+    // Only once the delete is stored: a refused one must leave the active profile as it was.
+    if (App.activeProfileId === profileId) {
+      App.activeProfileId = DEFAULT_PROFILE_ID;
+      App.viewedProfileId = DEFAULT_PROFILE_ID;
+      chrome.runtime.sendMessage({ type: "set_active_profile", profileId: DEFAULT_PROFILE_ID, redirectTabs: false });
+    }
     renderProfilesManager();
     renderProfileBar();
     renderRulesSummary();

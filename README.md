@@ -157,16 +157,16 @@ BEDAG requests these permissions (`manifest.json` → `permissions`), each used 
 |------------|---------------------|
 | `storage` | Save your rules, profiles and account list in Firefox's extension storage |
 | `tabs` | Read the URL of the tab a rule should redirect, and open the popup's context |
-| `webNavigation` | Detect a Google page navigation early enough to redirect before it loads |
+| `webNavigation` | Fallback for page loads `webRequest` did not see: the page is loaded again with the right account |
 | `webRequest` | Inspect the outgoing request to Google to decide whether a rule applies |
 | `webRequestBlocking` | Rewrite/redirect the request in place (adds `?authuser=N`) instead of loading then reloading |
 | `management` | Warn you if the official Default Google Account add-on is also enabled (avoid double redirects) |
-| `<all_urls>` | Rules can target any of the 55+ supported Google-service domains, not one fixed host |
+| `<all_urls>` | Access to every site: rules can target the 55+ supported Google services in any country, and custom rules any address |
 
 BEDAG sends none of this data anywhere. It keeps it in Firefox's sync-type extension storage: if you
 use Firefox Sync with add-on data switched on, Mozilla copies your rules and account e-mails to your
-Firefox account and your other devices, as it does for any add-on. BEDAG has no server, no telemetry, and no network
-permission beyond matching Google's own domains for redirects (see `data_collection_permissions`
+Firefox account and your other devices, as it does for any add-on. BEDAG has no server and no telemetry. When you
+click a signed-out account, its e-mail is passed to Google's own sign-in page (see `data_collection_permissions`
 in `manifest.json`, declared `"none"`).
 
 ## Disclaimer

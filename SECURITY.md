@@ -21,7 +21,7 @@ Open a [GitHub issue](https://github.com/giladfeldman/BEDAG/issues) (no public e
 | `management` | Detect official “Default Google Account” add-on conflict only |
 | `<all_urls>` | Match Google properties and custom URL patterns across TLDs |
 
-BEDAG does not send your rules or emails to any server. They are kept in Firefox's sync-type extension storage: they stay on your machine unless you use Firefox Sync with add-on data switched on, in which case Mozilla copies them to your Firefox account.
+BEDAG does not send your rules or emails to any server, with one exception: clicking a signed-out account opens Google's sign-in page with that e-mail filled in. They are kept in Firefox's sync-type extension storage: they stay on your machine unless you use Firefox Sync with add-on data switched on, in which case Mozilla copies them to your Firefox account.
 
 ## Threat model notes
 

@@ -799,7 +799,8 @@ function saveSettings(settings, callback) {
 
 // ─── Import normalization (v2 profiles export or legacy v1.14) ─────────────
 
-const MAX_PATTERN_LENGTH = 300;
+/** Firefox stores at most 8 KB per item, so no rule the add-on could save itself is longer. */
+const MAX_PATTERN_LENGTH = 8192;
 
 /** Custom patterns are "contains this text": letters, digits and escaped punctuation only. */
 function isPlainTextPattern(pattern) {
@@ -1018,7 +1019,11 @@ function migrateLegacyStorageIfNeeded(callback) {
           profiles,
           activeProfileId: data.activeProfileId ?? DEFAULT_PROFILE_ID,
         },
-        () => {
+        (error) => {
+          if (error) {
+            callback?.({ migrated: false, ruleCount: 0, error, diagnostics: getStorageDiagnostics(data) });
+            return;
+          }
           SyncStorage.get("accounts", (acctData) => {
             if (rebindRuleAccountIds(profiles, acctData.accounts ?? [])) {
               SyncStorage.store({ profiles });
