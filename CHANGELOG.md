@@ -11,6 +11,14 @@ Earlier development used internal version numbers (2.x); that history is summari
 
 ## [Unreleased]
 
+## [1.0.7] — 2026-12-23
+
+### Changed
+
+- **BEDAG is now licensed under AGPL-3.0-only.** Versions up to 1.0.6 stay available under BSD
+  3-Clause. The upstream parts keep their BSD licence, whose full text is in `NOTICE.md` and in the
+  packaged add-on.
+
 ### Fixed
 
 - **Deleting a built-in rule also deleted a custom rule of the same name** (#1), and deleting one
@@ -213,6 +221,7 @@ Earlier development used internal version numbers (2.x); that history is summari
 
 </details>
 
+[1.0.7]: https://github.com/giladfeldman/BEDAG/releases/tag/v1.0.7
 [1.0.6]: https://github.com/giladfeldman/BEDAG/releases/tag/v1.0.6
 [1.0.5]: https://github.com/giladfeldman/BEDAG/releases/tag/v1.0.5
 [1.0.4]: https://github.com/giladfeldman/BEDAG/releases/tag/v1.0.4

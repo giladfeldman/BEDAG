@@ -1,6 +1,6 @@
 # BEDAG — Better Default Account Google
 
-[![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD%203--Clause-blue.svg)](LICENSE)
+[![License: AGPL-3.0-only](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](LICENSE)
 
 **BEDAG** is a Firefox extension that opens Google services (Gmail, Maps, Drive, Meet, Calendar, Scholar, Sheets, YouTube, and dozens more) with the Google account **you** choose — via per-service rules, named profiles, and one-click account switching.
 
@@ -147,7 +147,7 @@ If you reference BEDAG in writing, see [CITATION.cff](CITATION.cff) for the cita
 
 ## Third-party notices
 
-Parts of this extension come from upstream projects released under the BSD 3-Clause licence; their copyright notices are kept in [NOTICE.md](NOTICE.md) and must be retained.
+Parts of this extension come from upstream projects released under the BSD 3-Clause licence; their copyright notices and licence text are kept in [NOTICE.md](NOTICE.md) and must be retained.
 
 ## Permissions
 
@@ -186,6 +186,6 @@ Versions released before 2026-11-06 were licensed under BSD and remain available
 
 **How to cite.** If you use this software in research, please cite it. GitHub's *Cite this repository* button (from [CITATION.cff](CITATION.cff)) gives APA and BibTeX. In APA style:
 
-> Feldman, G. (2026). *BEDAG: Better Default Account Google* (Version 1.0.6) [Computer software]. https://github.com/giladfeldman/BEDAG
+> Feldman, G. (2026). *BEDAG: Better Default Account Google* (Version 1.0.7) [Computer software]. https://github.com/giladfeldman/BEDAG
 
 <!-- license-citation:end -->

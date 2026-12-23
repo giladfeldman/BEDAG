@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** Runtime files, plus the licence files this BSD-3-Clause fork must carry. */
+/** Runtime files, plus the licence and the upstream BSD notice every copy must carry. */
 const PACKAGED = [
   "manifest.json",
   "popup.html",

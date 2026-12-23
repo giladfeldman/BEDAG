@@ -33,7 +33,7 @@ BEDAG’s `app.js`, `profiles.js`, `rules.js`, and profile storage model follow 
 **Maintainer:** [Gilad Feldman](https://github.com/giladfeldman)  
 **Repository:** [github.com/giladfeldman/BEDAG](https://github.com/giladfeldman/BEDAG)  
 **Extension ID:** `bedag@giladfeldman.github`  
-**License:** BSD 3-Clause (see [LICENSE](../LICENSE))
+**License:** AGPL-3.0-only (see [LICENSE](../LICENSE)); upstream parts stay BSD 3-Clause (see [NOTICE.md](../NOTICE.md))
 
 Substantial changes in BEDAG relative to upstream are listed in [CHANGELOG.md](../CHANGELOG.md). Highlights:
 
@@ -56,4 +56,4 @@ If you use or build on BEDAG, please credit:
 
 ## Contributing
 
-Contributions are welcome under the same BSD 3-Clause license. See [CONTRIBUTING.md](../CONTRIBUTING.md).
+Contributions are welcome under the same licence as BEDAG. See [CONTRIBUTING.md](../CONTRIBUTING.md).

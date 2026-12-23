@@ -7,7 +7,7 @@ authors:
     given-names: Gilad
     orcid: "https://orcid.org/0000-0003-2812-6599"
     affiliation: University of Innsbruck
-version: 1.0.6
-date-released: 2026-09-27
+version: 1.0.7
+date-released: 2026-12-23
 repository-code: "https://github.com/giladfeldman/BEDAG"
 license: AGPL-3.0-only
