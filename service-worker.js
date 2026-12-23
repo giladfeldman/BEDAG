@@ -168,7 +168,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message === "fetch_google_accounts") {
     fetchGoogleAccountsComplete((accounts, err) => {
       if (accounts?.length) {
-        storeAccountsAndRebind(accounts, () => sendResponse({ accounts }));
+        storeAccountsAndRebind(accounts, (error) => sendResponse(error ? { accounts, error } : { accounts }));
       } else {
         sendResponse({ accounts: [], error: err });
       }
@@ -178,10 +178,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   if (message?.type === "set_active_profile") {
     const { profileId, redirectTabs, tabIds } = message;
-    SyncStorage.store({ activeProfileId: profileId }, () => {
+    SyncStorage.store({ activeProfileId: profileId }, (error) => {
+      if (error) {
+        sendResponse({ success: false, error });
+        return;
+      }
       _activeProfileId = profileId;
       if (redirectTabs) {
-        if (tabIds && tabIds.length > 0) {
+        // A list, even an empty one, is the user's choice of tabs; no list means all of them.
+        if (Array.isArray(tabIds)) {
           redirectSpecificTabs(tabIds);
         } else {
           redirectAllGoogleTabs();
@@ -216,7 +221,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message?.type === "save_settings") {
-    saveSettings(message.data, () => {
+    saveSettings(message.data, (error) => {
+      if (error) {
+        sendResponse({ success: false, error });
+        return;
+      }
       _settings = { ...DEFAULT_SETTINGS, ...message.data };
       sendResponse({ success: true });
     });
@@ -269,7 +278,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         profiles: normalized.profiles,
         activeProfileId: normalized.activeProfileId,
       },
-      () => {
+      (error) => {
+        if (error) {
+          sendResponse({ success: false, error: `the browser refused to store it (${error})` });
+          return;
+        }
         _profiles = normalized.profiles;
         _activeProfileId = normalized.activeProfileId;
         loadState(() => {

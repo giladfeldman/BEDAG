@@ -11,6 +11,27 @@ Earlier development used internal version numbers (2.x); that history is summari
 
 ## [Unreleased]
 
+### Fixed
+
+- **Deleting a built-in rule also deleted a custom rule of the same name** (#1), and deleting one
+  rule without a name deleted all of them. Adding, deleting and inheriting now use one identity.
+- **Pages that only mention a Google address were treated as Google.** Rules and the account
+  refresh now look at the address's own host.
+- **"Redirect selected" with nothing ticked redirected every Google tab.** It now redirects none.
+- **An import file is checked before it is stored.** A damaged file could stop the add-on at every
+  start; it is now refused with the reason. Wildcard patterns and web pictures are not accepted.
+- **A change the browser refused to store was reported as saved.** The popup now says so.
+- **Export could write a file without your rules and report success.** It now writes no file.
+- **After a sign-out, a rule could send you to whichever account had taken the number.** A rule is
+  now followed only while its own account holds that number.
+- `/u/N` in the hash or the query of an address is no longer taken for the account number.
+- The profile card and form show the right default account when account numbers have gaps.
+
+### Security
+
+- The signing script hands the Mozilla credentials over in the environment, not on the command
+  line, and reads only those two values from `.env.local`.
+
 ### Documentation
 
 - README now documents every requested permission (including `webNavigation`,

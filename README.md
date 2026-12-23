@@ -24,7 +24,7 @@ BEDAG builds on [default.wtf](https://www.default.wtf/) / [uptechteam/default.wt
 | **Account refresh** | Detects signed-in accounts from Google (Refresh in popup) |
 | **Import / export** | JSON backup; supports legacy v1.14 `{ rules, defaultAccount }` |
 | **55+ services** | Updated URLs (`google.com/maps`, Looker Studio, AI Studio, …) |
-| **Shortcuts** | Alt+1–9 (configure under `about:addons` → Manage → Shortcuts) |
+| **Shortcuts** | Alt+1–4; accounts 5–9 have no key until you set one (under `about:addons` → Manage → Shortcuts) |
 
 ### Keyboard shortcuts
 
@@ -155,7 +155,7 @@ BEDAG requests these permissions (`manifest.json` → `permissions`), each used 
 
 | Permission | Why BEDAG needs it |
 |------------|---------------------|
-| `storage` | Save your rules, profiles and account list locally in extension storage |
+| `storage` | Save your rules, profiles and account list in Firefox's extension storage |
 | `tabs` | Read the URL of the tab a rule should redirect, and open the popup's context |
 | `webNavigation` | Detect a Google page navigation early enough to redirect before it loads |
 | `webRequest` | Inspect the outgoing request to Google to decide whether a rule applies |
@@ -163,7 +163,9 @@ BEDAG requests these permissions (`manifest.json` → `permissions`), each used 
 | `management` | Warn you if the official Default Google Account add-on is also enabled (avoid double redirects) |
 | `<all_urls>` | Rules can target any of the 55+ supported Google-service domains, not one fixed host |
 
-None of this data leaves your browser: BEDAG has no server, no telemetry, and no network
+BEDAG sends none of this data anywhere. It keeps it in Firefox's sync-type extension storage: if you
+use Firefox Sync with add-on data switched on, Mozilla copies your rules and account e-mails to your
+Firefox account and your other devices, as it does for any add-on. BEDAG has no server, no telemetry, and no network
 permission beyond matching Google's own domains for redirects (see `data_collection_permissions`
 in `manifest.json`, declared `"none"`).
 

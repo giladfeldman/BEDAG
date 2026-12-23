@@ -56,7 +56,7 @@ If you already use BEDAG, exported files look like:
 
 ```json
 {
-  "version": "2.0",
+  "version": "2.1",
   "profiles": [ … ],
   "activeProfileId": "default"
 }

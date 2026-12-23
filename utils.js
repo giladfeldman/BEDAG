@@ -5,6 +5,31 @@ const OFFICIAL_AMO_EXTENSION_ID = "roman.furman@uptech.team";
 
 // ─── URL matching ────────────────────────────────────────────────────────────
 
+/**
+ * Google host endings: google.com, google.com.au, google.co.uk, then the end of the host.
+ * Every matcher below is tied to the host of the address. A page such as
+ * https://evil.example/mail.google.com/ or https://mail.google.com.evil.example/ is not Google.
+ */
+const GOOGLE_HOST_END = "google\\.co(?:m(?:\\.[a-z]{2})?|\\.[a-z]{2,3})(?::\\d+)?(?:[\\/?#]|$)";
+/** Any subdomain labels; cannot reach into the path, the query or a user name. */
+const HOST_PREFIX = "^https?:\\/\\/[^\\/?#@\\\\]*";
+
+/** True when the address's own host is <label>.google.<tld>. `label` is regex source. */
+function isGoogleSubdomain(label, url) {
+  return new RegExp(`${HOST_PREFIX}(?:${label})\\.${GOOGLE_HOST_END}`, "i").test(url);
+}
+
+function isYouTubeUrl(url) {
+  return /^https?:\/\/(www\.)?(?:youtube\.com|youtu\.be)(?::\d+)?(?:[\/?#]|$)/i.test(url);
+}
+
+function isBloggerUrl(url) {
+  return (
+    /^https?:\/\/(www\.)?blogger\.com(?::\d+)?(?:[\/?#]|$)/i.test(url) ||
+    /^https?:\/\/[^\/?#@\\]*\.blogspot\.com(?::\d+)?(?:[\/?#]|$)/i.test(url)
+  );
+}
+
 /** Path-prefix rules on www.google.com (and country TLDs). */
 const GOOGLE_PATH_SERVICES = [
   "maps",
@@ -31,25 +56,23 @@ function isGooglePathServiceUrl(url) {
   });
 }
 
+const GOOGLE_SERVICE_LABELS =
+  "mail|drive|calendar|meet|docs|admin|photos|translate|keep|hangouts|chat|workspace|maps|news|ads|ediscovery|jamboard|earth|podcasts|classroom|business|myaccount|adsense|adwords|cloud|analytics|firebase|play|voice|tagmanager|duo|datastudio|lookerstudio|optimize|merchants|finance|colab\\.research|contacts|script|messages|search|stadia|developers|one|chrome|books|sites|groups|blogger|gemini|notebooklm|looker|forms|slides|pay|lens|aistudio|scholar";
+
 function isGoogleServiceUrl(url) {
   return (
-    /^https?:\/\/[^?&]*(?:mail|drive|calendar|meet|docs|admin|photos|translate|keep|hangouts|chat|workspace|maps|news|ads|ediscovery|jamboard|earth|podcasts|classroom|business|myaccount|adsense|adwords|cloud|analytics|firebase|play|voice|tagmanager|duo|datastudio|lookerstudio|optimize|merchants|finance|colab\.research|contacts|script|messages|search|stadia|developers|one|chrome|books|sites|groups|blogger|gemini|notebooklm|looker|forms|slides|pay|lens|aistudio)\.google\.co.*/i.test(
-      url
-    ) ||
+    isGoogleSubdomain(GOOGLE_SERVICE_LABELS, url) ||
     isGooglePathServiceUrl(url) ||
-    /^https?:\/\/[^?&]*scholar\.google\.co.*/i.test(url) ||
-    /^https?:\/\/(www\.)?youtube\.com/i.test(url) ||
-    /^https?:\/\/(www\.)?youtu\.be/i.test(url) ||
-    /^https?:\/\/(www\.)?blogger\.com/i.test(url) ||
-    /^https?:\/\/.*\.blogspot\.com/i.test(url)
+    isYouTubeUrl(url) ||
+    isBloggerUrl(url)
   );
 }
 
 function isAnyGoogleUrl(url) {
   return (
-    /^https?:\/\/([^?&]*\.)?google\.co.*/i.test(url) ||
-    /^https?:\/\/(www\.)?youtube\.com/i.test(url) ||
-    /^https?:\/\/(www\.)?blogger\.com/i.test(url)
+    new RegExp(`^https?:\\/\\/(?:[^\\/?#@\\\\]*\\.)?${GOOGLE_HOST_END}`, "i").test(url) ||
+    /^https?:\/\/(www\.)?youtube\.com(?::\d+)?(?:[\/?#]|$)/i.test(url) ||
+    /^https?:\/\/(www\.)?blogger\.com(?::\d+)?(?:[\/?#]|$)/i.test(url)
   );
 }
 
@@ -60,21 +83,24 @@ function convertToRedirectUrl(originalUrl, accountId) {
   return convertAuthUserUrl(url, accountId);
 }
 
+function escapeForRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&");
+}
+
 function convertAuthUserUrl(url, accountId) {
   const originalHref = url.href;
   const params = new URLSearchParams(url.search);
-  const uMatch = originalHref.match(/\/u\/(\d+)\/?/i);
+  // Only the path carries the account marker; /u/N in the query or the hash belongs to the page.
+  const uMatch = url.pathname.match(/\/u\/(\d+)(?=\/|$)/i);
 
   if (accountId === 0) {
     const hadAuth = params.has("authuser");
     const hadUPath = Boolean(uMatch);
     params.delete("authuser");
-    url.search = params.toString();
-    let out = url.toString();
-    if (hadUPath) {
-      out = out.replace(/\/u\/\d+\/?/i, "/");
-    }
     if (!hadAuth && !hadUPath) return null;
+    if (hadAuth) url.search = params.toString();
+    if (hadUPath) url.pathname = url.pathname.replace(/\/u\/\d+(?:\/|$)/i, "/");
+    const out = url.toString();
     if (out === originalHref) return null;
     return out;
   }
@@ -102,16 +128,10 @@ function urlMatchesServiceRule(serviceName, url) {
   if (!name) return false;
 
   if (name === "youtube") {
-    return (
-      /^https?:\/\/(www\.)?youtube\.com/i.test(url) ||
-      /^https?:\/\/(www\.)?youtu\.be/i.test(url)
-    );
+    return isYouTubeUrl(url);
   }
   if (name === "blogger") {
-    return (
-      /^https?:\/\/(www\.)?blogger\.com/i.test(url) ||
-      /^https?:\/\/.*\.blogspot\.com/i.test(url)
-    );
+    return isBloggerUrl(url);
   }
   if (name === "search") {
     return /^https?:\/\/(www\.)?google\.co(m|\.[a-z]{2,3})\/?(\?|$|#|\/search|\/webhp)/i.test(url);
@@ -119,12 +139,12 @@ function urlMatchesServiceRule(serviceName, url) {
   if (name === "maps") {
     return (
       /^https?:\/\/(www\.)?google\.co(m|\.[a-z]{2,3})\/maps/i.test(url) ||
-      /^https?:\/\/[^?&]*maps\.google\.co.*/i.test(url)
+      isGoogleSubdomain("maps", url)
     );
   }
   if (name === "scholar") {
     return (
-      /^https?:\/\/[^?&]*scholar\.google\.co.*/i.test(url) ||
+      isGoogleSubdomain("scholar", url) ||
       /^https?:\/\/(www\.)?google\.co(m|\.[a-z]{2,3})\/scholar/i.test(url)
     );
   }
@@ -152,48 +172,48 @@ function urlMatchesServiceRule(serviceName, url) {
   if (name === "books") {
     return (
       /^https?:\/\/(www\.)?google\.co(m|\.[a-z]{2,3})\/books/i.test(url) ||
-      /^https?:\/\/[^?&]*books\.google\.co.*/i.test(url)
+      isGoogleSubdomain("books", url)
     );
   }
   if (name === "slides") {
     return (
       /^https?:\/\/docs\.google\.com\/presentation/i.test(url) ||
-      /^https?:\/\/[^?&]*slides\.google\.co.*/i.test(url)
+      isGoogleSubdomain("slides", url)
     );
   }
   if (name === "forms") {
     return (
       /^https?:\/\/docs\.google\.com\/forms/i.test(url) ||
-      /^https?:\/\/[^?&]*forms\.google\.co.*/i.test(url)
+      isGoogleSubdomain("forms", url)
     );
   }
   if (name === "datastudio" || name === "lookerstudio") {
-    return /^https?:\/\/[^?&]*(?:datastudio|lookerstudio)\.google\.co.*/i.test(url);
+    return isGoogleSubdomain("datastudio|lookerstudio", url);
   }
   if (name === "cloud") {
     return /^https?:\/\/console\.cloud\.google\.com/i.test(url);
   }
   if (name === "adwords" || name === "ads") {
-    return /^https?:\/\/[^?&]*(?:ads|adwords)\.google\.co.*/i.test(url);
+    return isGoogleSubdomain("ads|adwords", url);
   }
   if (name === "pay") {
-    return /^https?:\/\/[^?&]*pay\.google\.co.*/i.test(url);
+    return isGoogleSubdomain("pay", url);
   }
   if (name === "lens") {
-    return /^https?:\/\/[^?&]*lens\.google\.co.*/i.test(url);
+    return isGoogleSubdomain("lens", url);
   }
   if (name === "alerts") {
     return /^https?:\/\/(www\.)?google\.co(m|\.[a-z]{2,3})\/alerts/i.test(url);
   }
   if (name === "aistudio") {
-    return /^https?:\/\/[^?&]*aistudio\.google\.co.*/i.test(url);
+    return isGoogleSubdomain("aistudio", url);
   }
   if (name === "searchconsole") {
-    return /^https?:\/\/[^?&]*search\.google\.co.*(?:search-console|webmasters)/i.test(url);
+    return isGoogleSubdomain("search", url) && /(?:search-console|webmasters)/i.test(url);
   }
 
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`^https?:\\/\\/[^?&]*${escaped}\\.google\\.co.*`, "is").test(url);
+  return isGoogleSubdomain(escaped, url);
 }
 
 /** Legacy serviceUrl → canonical catalogue url (for imports + display). */
@@ -283,7 +303,7 @@ function urlMatchesServiceUrlField(serviceUrl, url) {
     if (pathPart === "travel") return urlMatchesServiceRule("travel", url);
     if (pathPart === "alerts") return urlMatchesServiceRule("alerts", url);
     return new RegExp(
-      `google\\.co(?:m|\\.\\w{2,3})/${pathPart.replace(/\//g, "\\/")}`,
+      `^https?:\\/\\/(?:www\\.)?google\\.co(?:m(?:\\.[a-z]{2})?|\\.[a-z]{2,3})\\/${escapeForRegExp(pathPart)}`,
       "i"
     ).test(url);
   }
@@ -310,18 +330,37 @@ function urlMatchesRule(rule, url) {
   return urlMatchesServiceUrlField(rule.serviceUrl, url);
 }
 
-function getAccountForUrl(url, rules, fallbackAccount) {
+/** The rule that decides this address, or null when the profile's default account does. */
+function getRuleForUrl(url, rules) {
   let bestScore = -1;
-  let bestAccount = fallbackAccount;
+  let best = null;
   for (const rule of rules ?? []) {
     if (typeof rule.accountId !== "number") continue;
     const score = ruleMatchScore(rule, url);
     if (score > bestScore) {
       bestScore = score;
-      bestAccount = rule.accountId;
+      best = rule;
     }
   }
-  return bestAccount;
+  return best;
+}
+
+function getAccountForUrl(url, rules, fallbackAccount) {
+  return getRuleForUrl(url, rules)?.accountId ?? fallbackAccount;
+}
+
+function sameEmail(a, b) {
+  return typeof a === "string" && typeof b === "string" && a.toLowerCase() === b.toLowerCase();
+}
+
+/**
+ * Google numbers accounts by sign-in order. After a sign-out, number 1 can be another person's or
+ * another role's account, so a stored number is only good while its e-mail still sits there.
+ */
+function slotHoldsAccount(accounts, accountIndex, email) {
+  if (!email || !Array.isArray(accounts) || !accounts.length) return true;
+  const acc = getAccountByIndex(accounts, accountIndex);
+  return !acc?.email || sameEmail(acc.email, email);
 }
 
 /** Auth flows and telemetry — never inject authuser here. */
@@ -508,7 +547,10 @@ function resolveRedirectForUrl(url, settings, profiles, activeProfileId, account
     if (/\/u\/\d+/i.test(url)) return null;
   }
 
-  const accountId = getAccountForUrl(evalUrl, resolvedRules, prof.defaultAccount);
+  const rule = getRuleForUrl(evalUrl, resolvedRules);
+  const accountId = rule?.accountId ?? prof.defaultAccount;
+  const accountEmail = rule ? rule.accountEmail : prof.defaultAccountEmail;
+  if (!slotHoldsAccount(accounts, accountId, accountEmail)) return null;
 
   if (settings.enforceOnPrecachedUrls) {
     const current = currentAccountFromUrl(url);
@@ -551,16 +593,15 @@ function rebindRuleAccountIds(profiles, accounts) {
   for (const profile of profiles) {
     for (const rule of profile.rules ?? []) {
       if (!rule.accountEmail) continue;
-      const acc = accounts.find((a) => a.email === rule.accountEmail);
+      const acc = accounts.find((a) => sameEmail(a.email, rule.accountEmail));
       if (acc && acc.index !== rule.accountId) {
         rule.accountId = acc.index;
         changed = true;
       }
     }
     if (typeof profile.defaultAccount === "number") {
-      const def = accounts.find((a) => a.index === profile.defaultAccount);
-      if (!def && profile.defaultAccountEmail) {
-        const byEmail = accounts.find((a) => a.email === profile.defaultAccountEmail);
+      if (profile.defaultAccountEmail) {
+        const byEmail = accounts.find((a) => sameEmail(a.email, profile.defaultAccountEmail));
         if (byEmail && byEmail.index !== profile.defaultAccount) {
           profile.defaultAccount = byEmail.index;
           changed = true;
@@ -690,9 +731,16 @@ function resolveRules(profile, defaultProfile) {
 // ─── Storage ─────────────────────────────────────────────────────────────────
 
 class SyncStorage {
+  /** callback(error): null when the values were written, else the browser's message. */
   static store(obj, callback) {
-    chrome.storage.sync.set(obj, callback);
+    chrome.storage.sync.set(obj, () => {
+      const error = chrome.runtime.lastError?.message ?? null;
+      if (error) console.error("BEDAG: settings were not saved:", error);
+      callback?.(error);
+    });
   }
+  // A failed read hands over undefined and the callers stop there. Do not turn it into {}:
+  // that reads as "no profiles yet" and the migration step would write an empty set over them.
   static get(key, callback) {
     chrome.storage.sync.get(key, callback);
   }
@@ -701,7 +749,8 @@ class SyncStorage {
 // Load profiles + activeProfileId; guarantee Default always exists.
 function loadProfiles(callback) {
   SyncStorage.get(["profiles", "activeProfileId", "accounts"], (data) => {
-    let profiles = data.profiles ?? [];
+    // Older versions stored an imported file unchecked; an entry that is no profile would stop every start.
+    let profiles = (data.profiles ?? []).filter((p) => p && typeof p === "object");
     let activeProfileId = data.activeProfileId ?? DEFAULT_PROFILE_ID;
 
     if (!profiles.find(p => p.id === DEFAULT_PROFILE_ID)) {
@@ -750,6 +799,78 @@ function saveSettings(settings, callback) {
 
 // ─── Import normalization (v2 profiles export or legacy v1.14) ─────────────
 
+const MAX_PATTERN_LENGTH = 300;
+
+/** Custom patterns are "contains this text": letters, digits and escaped punctuation only. */
+function isPlainTextPattern(pattern) {
+  return (
+    typeof pattern === "string" &&
+    pattern.length > 0 &&
+    pattern.length <= MAX_PATTERN_LENGTH &&
+    /^(?:[^.*+?^${}()|[\]\\]|\\[.*+?^${}()|[\]\\\/])+$/.test(pattern)
+  );
+}
+
+function isAccountNumber(n) {
+  return Number.isInteger(n) && n >= 0;
+}
+
+function checkImportedRule(rule, where) {
+  if (!rule || typeof rule !== "object" || Array.isArray(rule)) return { error: `${where} is not a rule` };
+  for (const key of ["serviceName", "serviceTitle", "serviceUrl", "accountEmail", "pattern"]) {
+    if (rule[key] != null && typeof rule[key] !== "string") return { error: `${where}: ${key} is not text` };
+  }
+  if (!rule.serviceName && !rule.serviceUrl) return { error: `${where} names no service` };
+  if (rule.accountId != null && !isAccountNumber(rule.accountId)) {
+    return { error: `${where}: accountId must be 0, 1, 2, ...` };
+  }
+  if (rule.pattern != null && !isPlainTextPattern(rule.pattern)) {
+    return { error: `${where}: the pattern must be plain text (no wildcards)` };
+  }
+  const clean = { ...rule };
+  // Pictures come from the add-on itself; an address here would be loaded each time the popup opens.
+  if (!/^(?:\.\/)?images\/[\w\/-]+\.(?:png|svg)$/.test(rule.serviceImg ?? "")) delete clean.serviceImg;
+  return { rule: clean };
+}
+
+/** Returns { profiles } fit to store, or { error } and nothing is stored. */
+function checkImportedProfiles(profiles) {
+  const seen = new Set();
+  const out = [];
+  for (const [i, p] of profiles.entries()) {
+    const where = `Profile ${i + 1}`;
+    if (!p || typeof p !== "object" || Array.isArray(p)) return { error: `${where} is not a profile` };
+    if (typeof p.id !== "string" || !p.id) return { error: `${where} has no id` };
+    if (seen.has(p.id)) return { error: `${where} repeats the id of another profile` };
+    seen.add(p.id);
+    if (p.name != null && typeof p.name !== "string") return { error: `${where}: name is not text` };
+    if (p.defaultAccount != null && !isAccountNumber(p.defaultAccount)) {
+      return { error: `${where}: defaultAccount must be 0, 1, 2, ...` };
+    }
+    if (p.rules != null && !Array.isArray(p.rules)) return { error: `${where}: rules is not a list` };
+    const rules = [];
+    for (const [j, r] of (p.rules ?? []).entries()) {
+      const checked = checkImportedRule(r, `${where}, rule ${j + 1}`);
+      if (checked.error) return checked;
+      rules.push(checked.rule);
+    }
+    for (const cs of Array.isArray(p.customServices) ? p.customServices : []) {
+      if (cs?.pattern != null && !isPlainTextPattern(cs.pattern)) {
+        return { error: `${where}: a custom service pattern must be plain text (no wildcards)` };
+      }
+    }
+    out.push({
+      ...p,
+      name: p.name || (p.id === DEFAULT_PROFILE_ID ? "Default" : where),
+      color: /^#[0-9a-f]{3,8}$/i.test(p.color ?? "") ? p.color : PROFILE_COLORS[i % PROFILE_COLORS.length],
+      defaultAccount: p.defaultAccount ?? 0,
+      rules,
+      customServices: Array.isArray(p.customServices) ? p.customServices.filter((c) => c && typeof c === "object") : [],
+    });
+  }
+  return { profiles: out };
+}
+
 /**
  * Accepts v2 export { profiles, activeProfileId } or legacy { rules, defaultAccount }.
  * Returns normalized v2 payload or { error: string }.
@@ -760,26 +881,31 @@ function normalizeImportPayload(data) {
   }
 
   if (Array.isArray(data.profiles)) {
+    if (!data.profiles.length) return { error: "The file holds no profiles" };
+    const checked = checkImportedProfiles(data.profiles);
+    if (checked.error) return checked;
     return {
-      profiles: data.profiles,
-      activeProfileId: data.activeProfileId ?? DEFAULT_PROFILE_ID,
+      profiles: checked.profiles,
+      activeProfileId: typeof data.activeProfileId === "string" ? data.activeProfileId : DEFAULT_PROFILE_ID,
     };
   }
 
   if (Array.isArray(data.rules)) {
     const legacy = makeDefaultProfile();
-    legacy.rules = data.rules.map((rule) => ({
-      ...rule,
-      serviceUrl: rule.isCustom ? rule.serviceUrl : canonicalServiceUrl(rule.serviceUrl),
-    }));
+    legacy.rules = data.rules;
     if (typeof data.defaultAccount === "number") {
       legacy.defaultAccount = data.defaultAccount;
     }
     if (Array.isArray(data.customServices)) {
       legacy.customServices = data.customServices;
     }
+    const checked = checkImportedProfiles([legacy]);
+    if (checked.error) return checked;
+    for (const rule of checked.profiles[0].rules) {
+      if (!rule.isCustom) rule.serviceUrl = canonicalServiceUrl(rule.serviceUrl);
+    }
     return {
-      profiles: [legacy],
+      profiles: checked.profiles,
       activeProfileId: DEFAULT_PROFILE_ID,
     };
   }

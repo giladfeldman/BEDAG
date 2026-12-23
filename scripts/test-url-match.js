@@ -22,25 +22,25 @@ const rules = [
     serviceName: "Search",
     serviceUrl: "google.com",
     accountId: 0,
-    accountEmail: "giladfel@gmail.com",
+    accountEmail: "first@example.com",
   },
   {
     serviceName: "Maps",
     serviceUrl: "maps.google.com",
     accountId: 1,
-    accountEmail: "filination@gmail.com",
+    accountEmail: "second@example.com",
   },
   {
     serviceName: "Flights",
     serviceUrl: "google.com/travel/flights",
     accountId: 2,
-    accountEmail: "other@gmail.com",
+    accountEmail: "third@example.com",
   },
   {
     serviceName: "Travel",
     serviceUrl: "google.com/travel",
     accountId: 0,
-    accountEmail: "giladfel@gmail.com",
+    accountEmail: "first@example.com",
   },
 ];
 
@@ -67,7 +67,7 @@ const result = resolveRedirectForUrl(
   { enforceOnPrecachedUrls: true },
   [{ id: "default", name: "Default", defaultAccount: 0, rules }],
   "default",
-  [{ index: 1, email: "filination@gmail.com", isLoggedIn: true }]
+  [{ index: 1, email: "second@example.com", isLoggedIn: true }]
 );
 assert(result?.redirectUrl?.includes("authuser=1"), "Maps redirects to account 1");
 

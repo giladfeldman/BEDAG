@@ -294,11 +294,8 @@ function addRuleToProfile(rule) {
   const profile = App.viewedProfile;
   if (!profile) return;
   profile.rules = profile.rules ?? [];
-  const idx = profile.rules.findIndex((r) => {
-    if (Boolean(r.isCustom) !== Boolean(rule.isCustom)) return false;
-    if (rule.isCustom) return r.serviceUrl === rule.serviceUrl;
-    return (r.serviceName || "").toLowerCase() === (rule.serviceName || "").toLowerCase();
-  });
+  const key = ruleDedupeKey(rule);
+  const idx = profile.rules.findIndex((r) => ruleDedupeKey(r) === key);
   if (idx >= 0) profile.rules[idx] = rule;
   else profile.rules.push(rule);
 
@@ -311,10 +308,9 @@ function addRuleToProfile(rule) {
 function deleteRule(rule) {
   const profile = App.viewedProfile;
   if (!profile) return;
-  profile.rules = (profile.rules ?? []).filter((r) => {
-    if (rule.isCustom) return !(r.isCustom && r.serviceUrl === rule.serviceUrl);
-    return (r.serviceName || "").toLowerCase() !== (rule.serviceName || "").toLowerCase();
-  });
+  // Same identity as adding and inheriting: a built-in and a custom rule may share a name.
+  const key = ruleDedupeKey(rule);
+  profile.rules = (profile.rules ?? []).filter((r) => ruleDedupeKey(r) !== key);
   App.saveProfiles(() => {
     renderRulesUI();
     renderRulesSummary();

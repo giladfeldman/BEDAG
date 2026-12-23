@@ -28,7 +28,10 @@ jobs:
       - name: Run tests
         run: |
           node scripts/test-url-match.js
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node scripts/test-list-accounts-parse.js
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node scripts/test-regressions.js
 
       # Unsigned build only. Signing needs AMO credentials and is done locally
       # via scripts/sign-firefox.ps1 - see docs/INSTALL-XPI.md.

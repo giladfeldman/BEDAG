@@ -23,7 +23,8 @@ try {
   $envFile = Join-Path $root ".env.local"
   if (Test-Path $envFile) {
     Get-Content $envFile | ForEach-Object {
-      if ($_ -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$' -and -not $_.StartsWith("#")) {
+      # Only these two names: any other line here would change the npx run below.
+      if ($_ -match '^\s*(AMO_JWT_ISSUER|AMO_JWT_SECRET)\s*=\s*(.*?)\s*$') {
         Set-Item -Path "Env:\$($Matches[1])" -Value $Matches[2].Trim('"').Trim("'")
       }
     }
@@ -47,7 +48,16 @@ try {
   }
 
   Write-Host "Submitting BEDAG $version to Mozilla for unlisted signing..."
-  & npx web-ext sign --channel=unlisted --api-key="$env:AMO_JWT_ISSUER" --api-secret="$env:AMO_JWT_SECRET"
+  # web-ext reads WEB_EXT_API_KEY and WEB_EXT_API_SECRET. On the command line the secret would be
+  # visible to every program that lists processes.
+  $env:WEB_EXT_API_KEY = $env:AMO_JWT_ISSUER
+  $env:WEB_EXT_API_SECRET = $env:AMO_JWT_SECRET
+  try {
+    & npx web-ext sign --channel=unlisted
+  }
+  finally {
+    Remove-Item Env:\WEB_EXT_API_KEY, Env:\WEB_EXT_API_SECRET -ErrorAction SilentlyContinue
+  }
   if ($LASTEXITCODE -ne 0) { throw "web-ext sign failed (exit $LASTEXITCODE)" }
 
   # web-ext names the signed file after AMO's internal id, e.g. 4718580d...-1.0.3.xpi.

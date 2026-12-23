@@ -1,6 +1,6 @@
 # Attribution and lineage
 
-BEDAG (**B**etter **E**efault **A**ccount **G**oogle) is an open-source Firefox extension forked from the [default.wtf](https://www.default.wtf/) family of projects.
+BEDAG (**BE**tter **D**efault **A**ccount **G**oogle) is an open-source Firefox extension forked from the [default.wtf](https://www.default.wtf/) family of projects.
 
 ## Original software
 

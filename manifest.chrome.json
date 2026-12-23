@@ -1,5 +1,5 @@
 {
-  "_comment": "Chrome/Brave MV3 reference only — BEDAG targets Firefox MV2 (manifest.json). Not loaded in Firefox.",
+  "_comment": "Does NOT run: a sketch of what a Chrome/Brave MV3 port would declare. The background file needs utils.js and MV2 calls that MV3 does not have. BEDAG targets Firefox MV2 (manifest.json).",
   "manifest_version": 3,
   "name": "BEDAG — Better Default Account Google",
   "description": "Select and manage your default account for Google Meet™, Gmail™, YouTube™, or any other Google™ product.",

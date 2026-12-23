@@ -19,7 +19,20 @@ window.App = {
   },
 
   saveProfiles(callback) {
-    saveProfiles(this.profiles, () => { if (callback) callback(); });
+    saveProfiles(this.profiles, (error) => {
+      if (error) {
+        showMigrationBanner("Not saved: " + error + ". Your last change was undone.", false);
+        // Back to what is stored, so the popup never shows a rule that is not there.
+        loadProfiles((data) => {
+          this.profiles = data.profiles;
+          renderProfileBar();
+          renderRulesSummary();
+          window.dispatchEvent(new CustomEvent("app:updated"));
+        });
+        return;
+      }
+      if (callback) callback();
+    });
   },
 };
 
@@ -348,16 +361,7 @@ function renderQuickSwitch() {
       body.appendChild(hint);
     }
 
-    let currentAccount = null;
-    if (onGoogle) {
-      try {
-        const u = new URL(tabUrl);
-        const auth = u.searchParams.get("authuser");
-        if (auth !== null) currentAccount = parseInt(auth, 10) || 0;
-        const m = u.pathname.match(/\/u\/(\d+)/);
-        if (m) currentAccount = parseInt(m[1], 10) || 0;
-      } catch {}
-    }
+    const currentAccount = onGoogle ? currentAccountFromUrl(tabUrl) : null;
 
     for (const user of App.accounts) {
       const row = document.createElement("div");
@@ -541,10 +545,15 @@ function showRedirectBanner(profileId, tabCount) {
 
 function doSwitchProfile(profileId, redirectTabs, tabIds) {
   const msg = { type: "set_active_profile", profileId, redirectTabs };
-  if (tabIds && tabIds.length > 0) {
+  if (Array.isArray(tabIds)) {
     msg.tabIds = tabIds;
   }
-  chrome.runtime.sendMessage(msg, () => {
+  chrome.runtime.sendMessage(msg, (response) => {
+    const error = chrome.runtime.lastError?.message ?? response?.error;
+    if (error) {
+      showMigrationBanner("The profile was not switched: " + error, false);
+      return;
+    }
     App.activeProfileId = profileId;
     App.viewedProfileId = profileId;
     renderProfileBar();
@@ -561,6 +570,15 @@ function showTabChooser(profileId) {
   const body = document.getElementById("tab-chooser-body");
   body.innerHTML = "";
 
+  const selected = new Set();
+  const close = () => overlay.classList.add("hidden");
+  document.getElementById("tab-chooser-cancel-btn").onclick = close;
+  document.getElementById("tab-chooser-close-btn").onclick = close;
+  document.getElementById("tab-chooser-confirm-btn").onclick = () => {
+    close();
+    doSwitchProfile(profileId, true, Array.from(selected));
+  };
+
   chrome.tabs.query({}, (tabs) => {
     const googleTabs = tabs.filter(t => t.url && isGoogleServiceUrl(t.url));
 
@@ -568,8 +586,6 @@ function showTabChooser(profileId) {
       body.innerHTML = '<div class="empty-state">No Google tabs found.</div>';
       return;
     }
-
-    const selected = new Set();
 
     for (const tab of googleTabs) {
       const item = document.createElement("div");
@@ -605,20 +621,6 @@ function showTabChooser(profileId) {
 
       body.appendChild(item);
     }
-
-    // Buttons
-    document.getElementById("tab-chooser-confirm-btn").onclick = () => {
-      overlay.classList.add("hidden");
-      doSwitchProfile(profileId, true, Array.from(selected));
-    };
-
-    document.getElementById("tab-chooser-cancel-btn").onclick = () => {
-      overlay.classList.add("hidden");
-    };
-
-    document.getElementById("tab-chooser-close-btn").onclick = () => {
-      overlay.classList.add("hidden");
-    };
   });
 
   overlay.classList.remove("hidden");
@@ -738,11 +740,12 @@ function initBehaviourSettings() {
 function saveSetting(key, value) {
   const updated = { ...App.settings, [key]: value };
   App.settings = updated;
-  chrome.runtime.sendMessage({ type: "save_settings", data: updated }, () => {
+  chrome.runtime.sendMessage({ type: "save_settings", data: updated }, (response) => {
+    const error = chrome.runtime.lastError?.message ?? response?.error;
     const el = document.getElementById("behaviour-status");
     if (el) {
-      el.textContent = "Saved.";
-      el.className = "settings-status success";
+      el.textContent = error ? "Not saved: " + error : "Saved.";
+      el.className = "settings-status " + (error ? "error" : "success");
       setTimeout(() => { el.textContent = ""; el.className = "settings-status"; }, 1500);
     }
   });
@@ -788,6 +791,11 @@ function initImportExport() {
 
   exportBtn.onclick = () => {
     chrome.runtime.sendMessage("export_settings", (data) => {
+      const error = chrome.runtime.lastError?.message;
+      if (error || !Array.isArray(data?.profiles) || !data.profiles.length) {
+        showStatus("Export failed: " + (error ?? "no profiles were returned") + ". No file was written.", "error");
+        return;
+      }
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");

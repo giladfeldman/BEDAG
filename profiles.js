@@ -62,7 +62,7 @@ function makeProfileCard(profile) {
   const meta = document.createElement("div");
   meta.className = "profile-card-meta";
   const defAcct = profile.defaultAccount ?? 0;
-  const acctInfo = App.accounts[defAcct];
+  const acctInfo = getAccountByIndex(App.accounts, defAcct);
   const n = (profile.rules ?? []).length;
   meta.textContent = (acctInfo ? acctInfo.email : `Account #${defAcct + 1}`)
     + " · " + (n === 0 ? "no rules" : `${n} rule${n > 1 ? "s" : ""}`);
@@ -131,7 +131,7 @@ function showCreateProfileModal() {
     color: PROFILE_COLORS[App.profiles.length % PROFILE_COLORS.length],
     defaultAccount: 0,
     onSave: (name, color, defaultAccount) => {
-      const newProfile = makeProfile(name, color, { defaultAccount });
+      const newProfile = makeProfile(name, color, defaultAccountFields(defaultAccount));
       App.profiles.push(newProfile);
       App.saveProfiles(() => {
         closeProfileModal();
@@ -161,7 +161,7 @@ function showEditProfileModal(profile) {
     onSave: (name, color, defaultAccount) => {
       profile.name = name;
       profile.color = color;
-      profile.defaultAccount = defaultAccount;
+      Object.assign(profile, defaultAccountFields(defaultAccount));
       App.saveProfiles(() => {
         closeProfileModal();
         renderProfilesManager();
@@ -173,6 +173,11 @@ function showEditProfileModal(profile) {
     onCancel: closeProfileModal,
   });
   modalBody.appendChild(form);
+}
+
+/** The number and the e-mail it stood for, so a later sign-in order change can be followed. */
+function defaultAccountFields(index) {
+  return { defaultAccount: index, defaultAccountEmail: getAccountByIndex(App.accounts, index)?.email };
 }
 
 // ─── Shared form builder ──────────────────────────────────────────────────────
@@ -221,6 +226,13 @@ function buildProfileForm({ name, color, defaultAccount, isDefault, onSave, onCa
   let selectedDefaultAccount = defaultAccount ?? 0;
 
   if (App.accounts.length) {
+    if (!getAccountByIndex(App.accounts, selectedDefaultAccount)) {
+      const gone = document.createElement("option");
+      gone.value = selectedDefaultAccount;
+      gone.textContent = `${selectedDefaultAccount + 1}) not signed in now`;
+      gone.selected = true;
+      acctSelect.appendChild(gone);
+    }
     for (const a of App.accounts) {
       const opt = document.createElement("option");
       opt.value = a.index;
@@ -273,6 +285,7 @@ function duplicateProfile(profile) {
     PROFILE_COLORS[App.profiles.length % PROFILE_COLORS.length],
     {
       defaultAccount: profile.defaultAccount,
+      defaultAccountEmail: profile.defaultAccountEmail,
       rules: JSON.parse(JSON.stringify(profile.rules ?? [])),
       customServices: JSON.parse(JSON.stringify(profile.customServices ?? [])),
     }
